@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login & Echo Client</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-4">
+    <!-- Login Form -->
+    <div id="loginSection" class="max-w-md mx-auto bg-white p-6 rounded-lg shadow-md mt-16">
+        <h2 class="text-2xl font-bold mb-4 text-center">Login</h2>
+        <div class="mb-4">
+            <input type="text" id="usernameInput" class="w-full p-2 border rounded-lg" placeholder="Username" autocomplete="username">
+        </div>
+        <div class="mb-4">
+            <input type="password" id="passwordInput" class="w-full p-2 border rounded-lg" placeholder="Password" autocomplete="current-password">
+        </div>
+        <div class="mb-4 flex items-center">
+            <input type="checkbox" id="togglePassword" class="mr-2">
+            <label for="togglePassword" class="text-sm">Show Password</label>
+        </div>
+        <button id="loginButton" class="w-full bg-green-500 text-white p-2 rounded-lg hover:bg-green-600">Login</button>
+        <div id="loginResponse" class="mt-4 text-center"></div>
+    </div>
+
+    <!-- Echo Client (hidden until login) -->
+    <div id="echoSection" class="max-w-md mx-auto bg-white p-6 rounded-lg shadow-md mt-16 hidden">
+        <h1 class="text-2xl font-bold mb-4">Echo Client</h1>
+        <div class="mb-4">
+            <input type="text" id="messageInput" class="w-full p-2 border rounded-lg" placeholder="Type a message...">
+        </div>
+        <div class="mb-4">
+            <button id="sendButton" class="w-full bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600">Send</button>
+        </div>
+        <div id="responseContainer" class="p-4 bg-gray-200 rounded-lg h-40 overflow-y-auto">
+            <p>Responses will appear here...</p>
+        </div>
+        <button id="logoutButton" class="mt-4 w-full bg-gray-400 text-white p-2 rounded-lg hover:bg-gray-500">Logout</button>
+    </div>
+
+    <script>
+        // Login logic
+        const loginSection = document.getElementById("loginSection");
+        const echoSection = document.getElementById("echoSection");
+        const usernameInput = document.getElementById("usernameInput");
+        const passwordInput = document.getElementById("passwordInput");
+        const loginButton = document.getElementById("loginButton");
+        const loginResponse = document.getElementById("loginResponse");
+        const togglePassword = document.getElementById("togglePassword");
+
+        togglePassword.addEventListener('change', () => {
+            passwordInput.type = togglePassword.checked ? "text" : "password";
+        });
+
+        loginButton.addEventListener('click', () => {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!username || !password) {
+                loginResponse.innerHTML = `<span class="text-red-500">Please enter both username and password.</span>`;
+                return;
+            }
+
+            // Demo: Hardcoded credentials
+            if (username === "admin" && password === "admin123") {
+                loginResponse.innerHTML = `<span class="text-green-600">Login successful!</span>`;
+                setTimeout(() => {
+                    loginSection.classList.add("hidden");
+                    echoSection.classList.remove("hidden");
+                }, 800);
+            } else {
+                loginResponse.innerHTML = `<span class="text-red-500">Invalid credentials. Try again.</span>`;
+            }
+        });
+
+        // Echo logic
+        const messageInput = document.getElementById("messageInput");
+        const sendButton = document.getElementById("sendButton");
+        const responseContainer = document.getElementById("responseContainer");
+        const logoutButton = document.getElementById("logoutButton");
+
+        function showMessage(message, colorClass = "text-gray-800") {
+            const p = document.createElement("p");
+            p.textContent = message;
+            p.className = `p-2 my-1 rounded-lg ${colorClass}`;
+            responseContainer.appendChild(p);
+            responseContainer.scrollTop = responseContainer.scrollHeight;
+        }
+
+        sendButton.addEventListener('click', async () => {
+            const message = messageInput.value.trim();
+
+            if (!message) {
+                showMessage("Please enter a message.", "text-red-500 bg-red-100");
+                return;
+            }
+
+            showMessage(`You: ${message}`, "text-blue-800 bg-blue-100");
+            messageInput.value = '';
+
+            try {
+                const url = "http://localhost:9090/echo";
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: message
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const echoedMessage = await response.text();
+                showMessage(`Server: ${echoedMessage}`, "text-green-800 bg-green-100");
+
+            } catch (error) {
+                console.error("Fetch error:", error);
+                showMessage(`Error: Failed to connect to server.`, "text-red-800 bg-red-100");
+            }
+        });
+
+        // Logout logic
+        logoutButton.addEventListener('click', () => {
+            echoSection.classList.add("hidden");
+            loginSection.classList.remove("hidden");
+            usernameInput.value = "";
+            passwordInput.value = "";
+            loginResponse.innerHTML = "";
+            responseContainer.innerHTML = `<p>Responses will appear here...</p>`;
+        });
+    </script>
+</body>
+</html>
